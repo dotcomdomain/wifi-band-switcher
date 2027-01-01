@@ -1,10 +1,10 @@
-# Wi-Fi Band Switcher
+# WiFi Band Switcher
 
-A small Android utility for rooted ARM64 Galaxy Note9 phones. Choose Automatic, 5 GHz only or 2.4 GHz only. The top panel shows the actual connection. A checkmark identifies the saved driver preference. Tap a mode to apply it and reassociate. Switching can briefly interrupt network access.
+A small Android utility for rooted ARM64 Galaxy Note9 phones. Choose Automatic, 5 GHz only or 2.4 GHz only. The top panel shows the actual connection. The checkmark shows the live GETBAND result. The startup preference is listed separately. When they differ, tap the saved mode to apply it again. Tap a mode to apply it and reassociate. Switching can briefly interrupt network access.
 
 ## Requirements
 
-This build expects Magisk, wlan0, a supplicant control socket at `/data/vendor/wifi/wpa/sockets/wlan0` and driver support for SETBAND. It uses a live SELinux rule allowing the supplicant to reply to Magisk datagram sockets. Only grant root to a build you trust. The boot receiver attempts to restore a fixed band when Wi-Fi is enabled.
+This build expects Magisk, wlan0, a supplicant control socket at `/data/vendor/wifi/wpa/sockets/wlan0` and driver support for SETBAND and GETBAND. It uses a live SELinux rule allowing the supplicant to reply to Magisk datagram sockets. Only grant root to a build you trust. After boot the receiver schedules a job to verify the saved fixed band. The job waits for WiFi if needed and retries failed restores up to three times.
 
 ## Build in ARM64 Termux
 

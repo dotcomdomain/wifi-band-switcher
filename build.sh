@@ -21,8 +21,8 @@ aapt2 link -o "$UNSIGNED_APK" \
     --java "$BUILD_DIR/generated" \
     --min-sdk-version 26 \
     --target-sdk-version 33 \
-    --version-code 7 \
-    --version-name 3.0 \
+    --version-code 8 \
+    --version-name 3.1 \
     "$RES_ZIP"
 
 find "$PROJECT_DIR/app/src/main/java" "$BUILD_DIR/generated" -name '*.java' -print \

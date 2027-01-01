@@ -3,17 +3,27 @@ import android.content.Context;
 import java.io.*;
 final class RootWifiController {
   static final int AUTO = 0;
+  static int active(String data) {
+    if (data != null)
+      for (String line : data.split("\n"))
+        if (line.matches("band=[012]"))
+          return line.charAt(5) - 48;
+    return -1;
+  }
   static int savedMode(Context c) {
     return c.getSharedPreferences("band_settings", 0).getInt("mode", 0);
   }
   static void saveMode(Context c, int m) {
-    c.getSharedPreferences("band_settings", 0).edit().putInt("mode", m).apply();
+    c.getSharedPreferences("band_settings", 0)
+        .edit()
+        .putInt("mode", m)
+        .commit();
   }
   static synchronized String run(Context c, int mode) {
     String bin =
         "'" + c.getApplicationInfo().nativeLibraryDir + "/libradio.so'";
-    String policy = "magiskpolicy --live 'allow hal_wifi_supplicant_default " +
-                    "magisk unix_dgram_socket sendto' >/dev/null 2>&1; ";
+    String policy = "magiskpolicy --live 'allow hal_wifi_supplicant_default "
+                    + "magisk unix_dgram_socket sendto' >/dev/null 2>&1; ";
     String command = mode < 0 ? bin + " || { " + policy + bin + "; }"
                               : policy + bin + " " + mode;
     try {

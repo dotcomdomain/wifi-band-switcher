@@ -1,46 +1,38 @@
 package com.codex.wifibands;
+import static com.codex.wifibands.RootWifiController.*;
 
-import android.content.BroadcastReceiver;
-import android.content.Context;
-import android.content.Intent;
+import android.app.job.*;
+import android.content.*;
+import android.net.*;
 import android.net.wifi.WifiManager;
 
 public final class BandRestoreReceiver extends BroadcastReceiver {
-  @Override
-  public void onReceive(final Context context, Intent intent) {
-    final int mode = RootWifiController.savedMode(context);
-    if (mode == RootWifiController.AUTO)
+  public void onReceive(Context c, Intent i) {
+    boolean boot = Intent.ACTION_BOOT_COMPLETED.equals(i.getAction());
+    if (!boot &&
+        (!WifiManager.WIFI_STATE_CHANGED_ACTION.equals(i.getAction()) ||
+         i.getIntExtra(WifiManager.EXTRA_WIFI_STATE, -1) !=
+             WifiManager.WIFI_STATE_ENABLED))
       return;
-
-    String action = intent.getAction();
-    final long delay;
-    if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
-      delay = 5_000L;
-    } else if (WifiManager.WIFI_STATE_CHANGED_ACTION.equals(action)) {
-      int state = intent.getIntExtra(WifiManager.EXTRA_WIFI_STATE,
-                                     WifiManager.WIFI_STATE_UNKNOWN);
-      if (state != WifiManager.WIFI_STATE_ENABLED)
-        return;
-      delay = 2_000L;
-    } else {
+    if (savedMode(c) == AUTO)
       return;
-    }
-
-    final PendingResult pending = goAsync();
-    new Thread(new Runnable() {
-      @Override
-      public void run() {
-        try {
-          Thread.sleep(delay);
-          if (RootWifiController.savedMode(context) == mode &&
-              context.getSystemService(WifiManager.class).isWifiEnabled())
-            RootWifiController.run(context, mode);
-        } catch (InterruptedException ignored) {
-          Thread.currentThread().interrupt();
-        } finally {
-          pending.finish();
-        }
-      }
-    }, "wifi-band-restore").start();
+    schedule(c, boot && !c.getSystemService(WifiManager.class).isWifiEnabled(),
+             0);
+  }
+  static void schedule(Context c, boolean waitForWifi, int attempt) {
+    android.os.PersistableBundle extras = new android.os.PersistableBundle();
+    extras.putInt("attempt", attempt);
+    JobInfo.Builder b =
+        new JobInfo.Builder(31, new ComponentName(c, RestoreJob.class))
+            .setExtras(extras)
+            .setMinimumLatency(1500L << attempt);
+    if (waitForWifi && android.os.Build.VERSION.SDK_INT >= 28)
+      b.setRequiredNetwork(
+          new NetworkRequest.Builder()
+              .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+              .build());
+    else
+      b.setOverrideDeadline(5000L << attempt);
+    c.getSystemService(JobScheduler.class).schedule(b.build());
   }
 }
